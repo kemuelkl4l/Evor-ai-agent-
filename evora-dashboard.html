@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>EVORÁ — AI Marketing Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface2: #111111;
+  --surface3: #181818;
+  --border: #1e1e1e;
+  --border2: #2e2e2e;
+  --gold: #e8e8e8;
+  --gold-dim: #666666;
+  --gold-glow: rgba(255,255,255,0.06);
+  --text: #ffffff;
+  --text-dim: #555555;
+  --text-mid: #999999;
+  --green: #4caf7a;
+  --red: #c94c4c;
+  --blue: #4c7ec9;
+  --sidebar-w: 220px;
+  --topbar-h: 56px;
+  --bottomnav-h: 76px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; overflow-x:hidden; }
+body { background:var(--bg); color:var(--text); font-family:'DM Mono',monospace; min-height:100vh; }
+body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events:none; z-index:9999; opacity:0.4; }
+
+/* SIDEBAR */
+.sidebar { position:fixed; left:0; top:0; bottom:0; width:var(--sidebar-w); background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; z-index:200; }
+.logo-area { padding:24px 20px 20px; border-bottom:1px solid var(--border); }
+.logo { font-family:'Syne',sans-serif; font-size:19px; font-weight:800; letter-spacing:0.12em; color:var(--gold); }
+.logo-sub { font-size:8px; letter-spacing:0.2em; color:var(--text-dim); margin-top:3px; text-transform:uppercase; }
+.status-pill { display:inline-flex; align-items:center; gap:5px; background:rgba(76,175,122,0.08); border:1px solid rgba(76,175,122,0.25); border-radius:20px; padding:3px 8px; font-size:9px; color:#4caf7a; margin-top:10px; letter-spacing:0.1em; }
+.status-dot { width:5px; height:5px; border-radius:50%; background:#4caf7a; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+nav { flex:1; padding:12px 0; overflow-y:auto; }
+.nav-label { font-size:8px; letter-spacing:0.25em; color:var(--text-dim); text-transform:uppercase; padding:8px 16px 4px; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:9px 14px; margin:1px 8px; border-radius:6px; cursor:pointer; font-size:11px; letter-spacing:0.04em; color:var(--text-dim); border:1px solid transparent; transition:all 0.15s; user-select:none; }
+.nav-item:hover { background:var(--surface2); color:var(--text-mid); }
+.nav-item.active { background:var(--gold-glow); border-color:rgba(255,255,255,0.12); color:var(--gold); }
+.nav-icon { font-size:13px; width:16px; text-align:center; }
+.nav-badge { margin-left:auto; background:#ffffff; color:#000000; font-size:8px; font-weight:700; padding:1px 5px; border-radius:10px; }
+.sidebar-footer { padding:12px; border-top:1px solid var(--border); }
+.posting-status { background:var(--surface2); border:1px solid var(--border2); border-radius:8px; padding:10px 12px; }
+.posting-status-label { font-size:8px; letter-spacing:0.2em; color:var(--text-dim); text-transform:uppercase; margin-bottom:4px; }
+.next-post { font-size:11px; color:var(--text); margin-bottom:2px; }
+.next-post-time { font-size:10px; color:var(--gold); }
+
+/* MAIN */
+.main { margin-left:var(--sidebar-w); min-height:100vh; display:flex; flex-direction:column; }
+
+/* TOPBAR */
+.topbar { height:var(--topbar-h); background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 24px; position:sticky; top:0; z-index:100; }
+.topbar-left { display:flex; flex-direction:column; gap:2px; }
+.page-title { font-family:'Syne',sans-serif; font-size:14px; font-weight:600; letter-spacing:0.06em; color:var(--text); }
+.page-date { font-size:9px; color:var(--text-dim); letter-spacing:0.08em; }
+.topbar-right { display:flex; align-items:center; gap:8px; }
+
+/* BUTTONS */
+.btn { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; padding:8px 14px; border-radius:5px; cursor:pointer; transition:all 0.15s; border:none; white-space:nowrap; }
+.btn-ghost { background:transparent; border:1px solid var(--border2); color:var(--text-dim); }
+.btn-ghost:hover { border-color:var(--gold-dim); color:var(--gold); }
+.btn-gold { background:#ffffff; color:#000000; font-weight:700; }
+.btn-gold:hover { background:#e0e0e0; }
+.btn-sm { padding:6px 12px; font-size:9px; }
+
+/* CONTENT */
+.content { display:none; padding:20px 24px 32px; max-width:900px; margin:0 auto; }
+.content.active { display:block; }
+
+/* SECTION HEADER */
+.section-header { margin-bottom:18px; }
+.section-header-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.gold-line { width:20px; height:2px; background:var(--gold); margin-bottom:6px; }
+.section-title { font-family:'Syne',sans-serif; font-size:20px; font-weight:700; letter-spacing:0.03em; }
+.section-sub { font-size:9px; color:var(--text-dim); letter-spacing:0.12em; text-transform:uppercase; margin-top:3px; }
+
+/* GRIDS */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+.grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:12px; }
+.grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px; }
+.grid-7 { display:grid; grid-template-columns:repeat(7,1fr); gap:7px; margin-bottom:12px; }
+
+/* CARDS */
+.card { background:var(--surface); border:1px solid var(--border); border-radius:8px; overflow:hidden; margin-bottom:12px; }
+.card:last-child { margin-bottom:0; }
+.card-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.card-title { font-family:'Syne',sans-serif; font-size:11px; font-weight:600; letter-spacing:0.08em; color:var(--text); text-transform:uppercase; }
+.card-body { padding:16px; }
+
+/* STAT CARDS */
+.stat-card { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:14px; position:relative; overflow:hidden; }
+.stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,#444444,transparent); opacity:0; transition:opacity 0.2s; }
+.stat-card:hover::before { opacity:1; }
+.stat-label { font-size:8px; letter-spacing:0.18em; color:var(--text-dim); text-transform:uppercase; margin-bottom:6px; }
+.stat-value { font-family:'Syne',sans-serif; font-size:22px; font-weight:700; color:var(--text); letter-spacing:-0.02em; line-height:1.1; }
+.stat-change { font-size:9px; margin-top:4px; letter-spacing:0.04em; }
+.stat-change.up { color:#4caf7a; }
+.stat-change.down { color:#c94c4c; }
+
+/* QUEUE */
+.queue-item { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); }
+.queue-item:last-child { border-bottom:none; }
+.queue-thumb { width:38px; height:38px; border-radius:6px; background:var(--surface3); border:1px solid var(--border2); display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+.queue-info { flex:1; min-width:0; }
+.queue-title { font-size:11px; color:var(--text); margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.queue-meta { font-size:9px; color:var(--text-dim); }
+.queue-status { font-size:8px; letter-spacing:0.08em; padding:3px 7px; border-radius:3px; text-transform:uppercase; flex-shrink:0; }
+.status-ready { background:rgba(76,175,122,0.1); color:#4caf7a; border:1px solid rgba(76,175,122,0.25); }
+.status-pending { background:rgba(255,255,255,0.05); color:var(--gold); border:1px solid rgba(255,255,255,0.12); }
+.status-generating { background:rgba(76,126,201,0.1); color:#4c7ec9; border:1px solid rgba(76,126,201,0.25); }
+
+/* METRICS */
+.metric-row { display:flex; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
+.metric-row:last-child { border-bottom:none; }
+.metric-name { font-size:10px; color:var(--text-mid); min-width:110px; letter-spacing:0.03em; }
+.metric-bar-wrap { flex:1; margin:0 12px; height:3px; background:var(--border); border-radius:3px; overflow:hidden; }
+.metric-fill { height:100%; background:#ffffff; border-radius:3px; }
+.metric-val { font-size:10px; color:var(--text); min-width:38px; text-align:right; }
+
+/* BAR CHART */
+.bar-chart { display:flex; align-items:flex-end; gap:5px; height:72px; margin-bottom:6px; }
+.bar-col { flex:1; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; gap:3px; }
+.bar { width:100%; border-radius:2px 2px 0 0; background:var(--border2); min-height:3px; }
+.bar.gold { background:#333333; }
+.bar.gold-bright { background:#ffffff; }
+.bar-label { font-size:7px; color:var(--text-dim); }
+
+/* SCHEDULE */
+.schedule-day { background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:10px 4px; text-align:center; cursor:pointer; transition:all 0.15s; }
+.schedule-day:hover { border-color:var(--gold-dim); }
+.schedule-day.today { border-color:var(--gold); background:var(--gold-glow); }
+.schedule-day.posted { opacity:0.45; }
+.day-name { font-size:7px; letter-spacing:0.1em; color:var(--text-dim); text-transform:uppercase; margin-bottom:4px; }
+.day-type { font-size:8px; color:var(--text-mid); line-height:1.3; }
+.day-indicator { width:5px; height:5px; border-radius:50%; margin:5px auto 0; }
+.day-indicator.posted { background:var(--green); }
+.day-indicator.today { background:var(--gold); }
+.day-indicator.upcoming { background:var(--border2); }
+
+/* SCRIPTS */
+.script-block { background:var(--surface2); border:1px solid var(--border2); border-radius:6px; padding:14px; margin-bottom:10px; }
+.script-block:last-child { margin-bottom:0; }
+.script-tag { display:inline-block; font-size:8px; letter-spacing:0.12em; text-transform:uppercase; padding:3px 7px; border-radius:3px; margin-bottom:8px; }
+.tag-hook { background:rgba(255,255,255,0.06); color:#e8e8e8; border:1px solid rgba(255,255,255,0.15); }
+.tag-body { background:rgba(76,126,201,0.1); color:#4c7ec9; border:1px solid rgba(76,126,201,0.25); }
+.tag-cta { background:rgba(76,175,122,0.1); color:#4caf7a; border:1px solid rgba(76,175,122,0.25); }
+.script-text { font-family:'Instrument Serif',serif; font-size:14px; color:var(--text); line-height:1.65; font-style:italic; }
+
+/* TYPE BUTTONS */
+.type-scroll { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.type-scroll::-webkit-scrollbar { display:none; }
+.type-btn { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.06em; padding:6px 12px; border-radius:4px; cursor:pointer; border:1px solid var(--border2); background:var(--surface2); color:var(--text-dim); transition:all 0.15s; white-space:nowrap; flex-shrink:0; }
+.type-btn:hover { border-color:var(--gold-dim); color:var(--text-mid); }
+.type-btn.active { background:var(--gold-glow); border-color:rgba(255,255,255,0.2); color:var(--gold); }
+
+/* SPINNER */
+.gen-spinner { width:26px; height:26px; border:2px solid var(--border2); border-top-color:var(--gold); border-radius:50%; margin:0 auto; animation:spin 0.8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* APPROVED */
+.approved-item { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); cursor:pointer; }
+.approved-item:last-child { border-bottom:none; }
+.approved-tag { font-size:8px; letter-spacing:0.08em; padding:2px 6px; background:var(--gold-glow); border:1px solid rgba(255,255,255,0.12); border-radius:3px; color:var(--gold); text-transform:uppercase; flex-shrink:0; }
+.approved-preview { font-size:10px; color:var(--text-mid); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* CAPTION */
+.caption-area { background:var(--surface2); border:1px solid var(--border2); border-radius:6px; padding:14px; font-size:12px; color:var(--text); line-height:1.7; min-height:90px; }
+.hashtag-wrap { display:flex; flex-wrap:wrap; gap:5px; margin-top:10px; }
+.hashtag { font-size:9px; padding:3px 7px; background:var(--surface3); border:1px solid var(--border2); border-radius:3px; color:var(--text-dim); }
+.hashtag.niche { color:var(--gold); border-color:rgba(255,255,255,0.12); }
+
+/* UPLOAD */
+.upload-zone { border:1px dashed var(--border2); border-radius:8px; padding:32px 20px; text-align:center; cursor:pointer; background:var(--surface2); transition:all 0.2s; margin-bottom:12px; }
+.upload-zone:hover { border-color:var(--gold-dim); background:var(--gold-glow); }
+.upload-icon { font-size:26px; margin-bottom:8px; }
+.upload-text { font-size:11px; color:var(--text-mid); margin-bottom:3px; }
+.upload-sub { font-size:9px; color:var(--text-dim); }
+
+/* PIPELINE */
+.pipeline { display:flex; align-items:center; margin:16px 0; }
+.pipeline-step { flex:1; text-align:center; position:relative; }
+.pipeline-step::after { content:'→'; position:absolute; right:-8px; top:38%; color:var(--border2); font-size:12px; }
+.pipeline-step:last-child::after { display:none; }
+.pipeline-icon { width:32px; height:32px; border-radius:5px; background:var(--surface2); border:1px solid var(--border2); display:flex; align-items:center; justify-content:center; margin:0 auto 5px; font-size:12px; }
+.pipeline-step.done .pipeline-icon { background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.12); }
+.pipeline-step.active .pipeline-icon { background:rgba(255,255,255,0.05); border-color:var(--gold); animation:glow 1.5s infinite; }
+@keyframes glow { 0%,100%{box-shadow:0 0 0 rgba(201,168,76,0)} 50%{box-shadow:0 0 10px rgba(255,255,255,0.12)} }
+.pipeline-label { font-size:7px; letter-spacing:0.08em; color:var(--text-dim); text-transform:uppercase; }
+
+/* DM */
+.dm-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); }
+.dm-row:last-child { border-bottom:none; }
+.dm-avatar { width:28px; height:28px; border-radius:50%; background:var(--surface3); border:1px solid var(--border2); display:flex; align-items:center; justify-content:center; font-size:10px; flex-shrink:0; }
+.dm-name { font-size:11px; color:var(--text); flex-shrink:0; min-width:80px; }
+.dm-trigger { font-size:9px; color:var(--text-dim); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dm-result { font-size:9px; color:#4caf7a; flex-shrink:0; }
+
+/* FUNNEL */
+.funnel { display:flex; flex-direction:column; gap:4px; }
+.funnel-step { display:flex; align-items:center; gap:10px; }
+.funnel-bar-outer { flex:1; height:26px; background:var(--surface2); border-radius:3px; overflow:hidden; border:1px solid var(--border); }
+.funnel-bar-inner { height:100%; background:linear-gradient(90deg,#333333,#aaaaaa); border-radius:2px; display:flex; align-items:center; padding-left:8px; font-size:8px; color:#000; letter-spacing:0.08em; font-weight:600; text-transform:uppercase; }
+.funnel-val { font-size:10px; color:var(--text-mid); min-width:46px; text-align:right; }
+
+/* GRAPHICS */
+.graphic-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.graphic-item { aspect-ratio:1; background:var(--surface2); border:1px solid var(--border2); border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; cursor:pointer; transition:all 0.15s; }
+.graphic-item:hover { border-color:var(--gold-dim); }
+.graphic-emoji { font-size:20px; }
+.graphic-label { font-size:8px; letter-spacing:0.08em; color:var(--text-dim); text-transform:uppercase; text-align:center; }
+
+/* TOGGLE */
+.toggle-wrap { display:flex; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:3px; gap:2px; }
+.toggle-btn { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.08em; text-transform:uppercase; padding:5px 10px; border-radius:3px; cursor:pointer; border:none; background:transparent; color:var(--text-dim); transition:all 0.15s; }
+.toggle-btn.active { background:var(--surface3); color:var(--gold); border:1px solid rgba(255,255,255,0.12); }
+
+/* DIVIDER */
+.divider { height:1px; background:var(--border); margin:14px 0; }
+
+/* ANIMATE */
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.content.active > * { animation:fadeUp 0.25s ease forwards; }
+.content.active > *:nth-child(2) { animation-delay:0.04s; }
+.content.active > *:nth-child(3) { animation-delay:0.08s; }
+.content.active > *:nth-child(4) { animation-delay:0.12s; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+/* ── MOBILE TOP BAR ── */
+.mobile-topbar { display:none; height:52px; background:var(--surface); border-bottom:1px solid var(--border); align-items:center; justify-content:space-between; padding:0 16px; position:sticky; top:0; z-index:100; }
+.mobile-logo { font-family:'Syne',sans-serif; font-size:17px; font-weight:800; letter-spacing:0.12em; color:var(--gold); }
+.mobile-status { display:flex; align-items:center; gap:5px; font-size:9px; color:#4caf7a; letter-spacing:0.1em; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav { display:none; position:fixed; bottom:0; left:0; right:0; height:var(--bottomnav-h); background:var(--surface); border-top:1px solid var(--border); z-index:200; padding:0 6px; padding-bottom:env(safe-area-inset-bottom); }
+.bottom-nav-inner { display:flex; height:100%; align-items:stretch; }
+.bnav-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; border-radius:8px; transition:all 0.15s; padding:8px 4px; position:relative; border:1px solid transparent; min-width:0; }
+.bnav-item.active { background:var(--gold-glow); border-color:rgba(255,255,255,0.08); }
+.bnav-icon { font-size:22px; line-height:1; }
+.bnav-label { font-size:8px; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.bnav-item.active .bnav-label { color:var(--gold); }
+.bnav-badge { position:absolute; top:4px; right:6px; background:#ffffff; color:#000000; font-size:7px; font-weight:700; width:13px; height:13px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+
+/* ── MORE DRAWER ── */
+.more-drawer { display:none; position:fixed; bottom:var(--bottomnav-h); left:0; right:0; background:var(--surface); border-top:1px solid var(--border); z-index:190; padding:8px; grid-template-columns:repeat(4,1fr); gap:6px; max-height:50vh; overflow-y:auto; }
+.more-drawer.open { display:grid; }
+.more-item { display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 4px; border-radius:6px; cursor:pointer; border:1px solid var(--border); background:var(--surface2); transition:all 0.15s; }
+.more-item:active { background:var(--gold-glow); border-color:rgba(255,255,255,0.15); }
+.more-item-icon { font-size:16px; }
+.more-item-label { font-size:8px; color:var(--text-dim); letter-spacing:0.06em; text-transform:uppercase; }
+
+/* ════════════════════════
+   TABLET 768–1024
+════════════════════════ */
+@media (max-width:1024px) {
+  :root { --sidebar-w:190px; }
+  .grid-4 { grid-template-columns:repeat(2,1fr); }
+  .grid-3 { grid-template-columns:repeat(2,1fr); }
+}
+
+/* ════════════════════════
+   MOBILE ≤ 768
+════════════════════════ */
+@media (max-width:768px) {
+  .sidebar { display:none; }
+  .topbar { display:none; }
+  .mobile-topbar { display:flex; }
+  .bottom-nav { display:flex; }
+  .main { margin-left:0; padding-bottom:calc(var(--bottomnav-h) + 8px); }
+  .content { padding:14px 14px 24px; }
+  .section-title { font-size:18px; }
+
+  /* All multi-col grids → single column */
+  .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr; gap:10px; }
+
+  /* Schedule: 4 wide */
+  .grid-7 { grid-template-columns:repeat(4,1fr); gap:6px; }
+
+  .stat-value { font-size:20px; }
+  .btn-hide-mobile { display:none; }
+  .section-header-row { flex-direction:column; align-items:flex-start; }
+  .metric-name { min-width:90px; font-size:9px; }
+
+  /* Pipeline: wrap in 2 rows of 3 */
+  .pipeline { flex-wrap:wrap; gap:10px; justify-content:center; }
+  .pipeline-step::after { display:none; }
+  .pipeline-step { flex:none; width:calc(33% - 8px); }
+
+  .dm-row { flex-wrap:wrap; gap:6px; }
+  .dm-trigger { width:100%; min-width:0; }
+  .card-body { padding:12px; }
+  .card-header { padding:11px 14px; }
+  .script-text { font-size:13px; }
+}
+
+@media (max-width:380px) {
+  .grid-7 { grid-template-columns:repeat(4,1fr); }
+  .stat-value { font-size:18px; }
+  .section-title { font-size:16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- DESKTOP SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo-area">
+    <div class="logo">EVORÁ</div>
+    <div class="logo-sub">AI Marketing Agent</div>
+    <div class="status-pill"><div class="status-dot"></div> Agent Active</div>
+  </div>
+  <nav>
+    <div class="nav-label">Core</div>
+    <div style="padding:0 8px;">
+      <div class="nav-item active" onclick="showPage('overview',this)"><span class="nav-icon">◈</span> Overview</div>
+      <div class="nav-item" onclick="showPage('createpost',this)"><span class="nav-icon">✦</span> Create Post <span class="nav-badge">NEW</span></div>
+      <div class="nav-item" onclick="showPage('library',this)"><span class="nav-icon">▤</span> Library</div>
+      <div class="nav-item" onclick="showPage('script',this)"><span class="nav-icon">✦</span> Script Generator</div>
+      <div class="nav-item" onclick="showPage('video',this)"><span class="nav-icon">▶</span> Video Prompts</div>
+      <div class="nav-item" onclick="showPage('graphics',this)"><span class="nav-icon">◻</span> AI Graphics</div>
+    </div>
+    <div class="nav-label">Publishing</div>
+    <div style="padding:0 8px;">
+      <div class="nav-item" onclick="showPage('captions',this)"><span class="nav-icon">✐</span> Captions</div>
+      <div class="nav-item" onclick="showPage('schedule',this)"><span class="nav-icon">◷</span> Schedule</div>
+      <div class="nav-item" onclick="showPage('dms',this)"><span class="nav-icon">◉</span> DM Automation <span class="nav-badge">3</span></div>
+    </div>
+    <div class="nav-label">Insights</div>
+    <div style="padding:0 8px;">
+      <div class="nav-item" onclick="showPage('analytics',this)"><span class="nav-icon">◌</span> Analytics</div>
+      <div class="nav-item" onclick="showPage('funnel',this)"><span class="nav-icon">▽</span> Funnel</div>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="posting-status">
+      <div class="posting-status-label">Next Auto-Post</div>
+      <div class="next-post">Product in Action Reel</div>
+      <div class="next-post-time">Today · 6:00 PM</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MOBILE TOP BAR -->
+<div class="mobile-topbar">
+  <div class="mobile-logo">EVORÁ</div>
+  <div class="mobile-status"><div class="status-dot"></div> Active</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- Desktop topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="page-title" id="page-title">Overview</div>
+      <div class="page-date" id="page-date">Friday · Week 4 of Campaign</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost btn-hide-mobile">↓ Weekly Report</button>
+      <button class="btn btn-gold btn-sm">+ New Content</button>
+    </div>
+  </div>
+
+  <!-- ═══ OVERVIEW ═══ -->
+  <div class="content active" id="page-overview">
+    <div class="section-header">
+      <div class="gold-line"></div>
+      <div class="section-title">Dashboard</div>
+      <div class="section-sub">@evora.app · Instagram Growth Campaign</div>
+    </div>
+    <div class="grid-4">
+      <div class="stat-card"><div class="stat-label">Followers</div><div class="stat-value">2,847</div><div class="stat-change up">↑ +341 this week</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Engagement</div><div class="stat-value">6.2%</div><div class="stat-change up">↑ +1.4% vs last week</div></div>
+      <div class="stat-card"><div class="stat-label">Link Clicks</div><div class="stat-value">189</div><div class="stat-change up">↑ +23 this week</div></div>
+      <div class="stat-card"><div class="stat-label">Trial Starts</div><div class="stat-value">14</div><div class="stat-change up">↑ +6 this week</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Content Queue</span><span style="font-size:9px;color:var(--text-dim);">7 ITEMS</span></div>
+      <div class="card-body" style="padding:8px 14px;">
+        <div class="queue-item"><div class="queue-thumb">🎬</div><div class="queue-info"><div class="queue-title">Face-to-cam: AI Coach in Action</div><div class="queue-meta">Reel · 45s · Today 6:00 PM</div></div><div class="queue-status status-ready">Ready</div></div>
+        <div class="queue-item"><div class="queue-thumb">◻</div><div class="queue-info"><div class="queue-title">Quote Card: "You've optimized…"</div><div class="queue-meta">Graphic · Sat 10:00 AM</div></div><div class="queue-status status-ready">Ready</div></div>
+        <div class="queue-item"><div class="queue-thumb">📊</div><div class="queue-info"><div class="queue-title">Stats Graphic: Coach Insights</div><div class="queue-meta">Carousel · Sat 6:00 PM</div></div><div class="queue-status status-generating">Generating</div></div>
+        <div class="queue-item"><div class="queue-thumb">🏋️</div><div class="queue-info"><div class="queue-title">Social Proof Reel</div><div class="queue-meta">Sun 10:00 AM · Awaiting film</div></div><div class="queue-status status-pending">Pending</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">This Week · Views</span></div>
+      <div class="card-body">
+        <div class="bar-chart">
+          <div class="bar-col"><div class="bar gold" style="height:45%"></div><div class="bar-label">MON</div></div>
+          <div class="bar-col"><div class="bar gold" style="height:60%"></div><div class="bar-label">TUE</div></div>
+          <div class="bar-col"><div class="bar gold" style="height:35%"></div><div class="bar-label">WED</div></div>
+          <div class="bar-col"><div class="bar gold-bright" style="height:85%"></div><div class="bar-label">THU</div></div>
+          <div class="bar-col"><div class="bar gold" style="height:70%"></div><div class="bar-label">FRI</div></div>
+          <div class="bar-col"><div class="bar" style="height:15%"></div><div class="bar-label">SAT</div></div>
+          <div class="bar-col"><div class="bar" style="height:10%"></div><div class="bar-label">SUN</div></div>
+        </div>
+        <div class="divider" style="margin:10px 0;"></div>
+        <div class="metric-row"><span class="metric-name">Profile Visits</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:72%"></div></div><span class="metric-val">1,204</span></div>
+        <div class="metric-row"><span class="metric-name">Story Views</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:54%"></div></div><span class="metric-val">890</span></div>
+        <div class="metric-row"><span class="metric-name">Saves</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:38%"></div></div><span class="metric-val">312</span></div>
+        <div class="metric-row"><span class="metric-name">Shares</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:22%"></div></div><span class="metric-val">178</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Campaign Goals</span><span style="font-size:9px;color:var(--text-dim);">MONTH 1 OF 6</span></div>
+      <div class="card-body">
+        <div style="margin-bottom:14px;"><div class="stat-label" style="margin-bottom:5px;">10k Followers</div><div style="background:var(--surface2);height:5px;border-radius:3px;overflow:hidden;border:1px solid var(--border);"><div style="height:100%;width:28%;background:var(--gold);border-radius:3px;"></div></div><div style="font-size:9px;color:var(--text-dim);margin-top:3px;">2,847 / 10,000 · 28.5%</div></div>
+        <div style="margin-bottom:14px;"><div class="stat-label" style="margin-bottom:5px;">25 Paying Users Month 1</div><div style="background:var(--surface2);height:5px;border-radius:3px;overflow:hidden;border:1px solid var(--border);"><div style="height:100%;width:56%;background:var(--gold);border-radius:3px;"></div></div><div style="font-size:9px;color:var(--text-dim);margin-top:3px;">14 / 25 · 56%</div></div>
+        <div><div class="stat-label" style="margin-bottom:5px;">1% Follower → Download</div><div style="background:var(--surface2);height:5px;border-radius:3px;overflow:hidden;border:1px solid var(--border);"><div style="height:100%;width:49%;background:var(--gold);border-radius:3px;"></div></div><div style="font-size:9px;color:var(--text-dim);margin-top:3px;">0.49% current · on track</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CREATE POST (unified generator) ═══ -->
+  <div class="content" id="page-createpost">
+    <div class="section-header">
+      <div class="gold-line"></div>
+      <div class="section-title">Create Post</div>
+      <div class="section-sub">Pillar → Matched Caption + Image Prompt</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Describe What You Want to Post</span></div>
+      <div class="card-body">
+        <textarea id="cp-intent-input" placeholder="e.g. I want to show off how the meal plan feature works" style="width:100%;min-height:60px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-size:11px;padding:10px;border-radius:6px;font-family:'DM Mono',monospace;resize:vertical;"></textarea>
+        <button class="btn btn-gold btn-sm" style="width:100%;margin-top:8px;" id="btn-cp-classify" onclick="classifyAndSelect()">✦ Suggest Pillar &amp; Format</button>
+        <div id="cp-classify-result" style="display:none;margin-top:10px;padding:10px;background:var(--surface2);border-radius:6px;font-size:10px;color:var(--text-mid);"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body" style="padding:12px 14px;">
+        <div style="font-size:8px;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;">Content Pillar</div>
+        <div class="type-scroll" id="cp-pillar-selector">
+          <button class="type-btn active" data-pillar="App Features" onclick="selectCPPillar(this)">App Features</button>
+          <button class="type-btn" data-pillar="AI Coach in Action" onclick="selectCPPillar(this)">AI Coach in Action</button>
+          <button class="type-btn" data-pillar="POV Content" onclick="selectCPPillar(this)">POV Content</button>
+          <button class="type-btn" data-pillar="Teaser/Launch" onclick="selectCPPillar(this)">Teaser / Launch</button>
+        </div>
+        <div style="font-size:8px;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin:14px 0 8px;">Format</div>
+        <div class="toggle-wrap" style="display:inline-flex;">
+          <button class="toggle-btn active" data-cpformat="static" onclick="selectCPFormat(this)">Static Post</button>
+          <button class="toggle-btn" data-cpformat="reel" onclick="selectCPFormat(this)">Reel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="cp-upload-card">
+      <div class="card-header"><span class="card-title" id="cp-upload-title">Screenshot</span></div>
+      <div class="card-body">
+        <input type="file" id="cp-screenshot-input" accept="image/*" style="display:none;" onchange="handleCPScreenshotUpload(event)">
+        <div class="upload-zone" onclick="document.getElementById('cp-screenshot-input').click()" id="cp-upload-zone">
+          <div class="upload-icon">▲</div>
+          <div class="upload-text" id="cp-upload-text">Tap to upload an app screenshot</div>
+          <div class="upload-sub" id="cp-upload-sub">Required for App Features / AI Coach / POV</div>
+        </div>
+        <div id="cp-screenshot-preview-wrap" style="display:none;margin-top:12px;">
+          <img id="cp-screenshot-preview" style="width:100%;max-width:280px;display:block;margin:0 auto;border-radius:6px;border:1px solid var(--border2);" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-body" style="text-align:center;">
+        <button class="btn btn-gold" id="btn-cp-generate" onclick="generateContentSet()" style="width:100%;padding:12px;">✦ Generate Content Set</button>
+      </div>
+    </div>
+
+    <div class="card" id="cp-result-card" style="display:none;">
+      <div class="card-header"><span class="card-title">Generated Set</span><span style="font-size:9px;color:var(--text-dim);" id="cp-result-pillar"></span></div>
+      <div class="card-body">
+        <div id="cp-loading" style="display:none;text-align:center;padding:32px 0;">
+          <div class="gen-spinner"></div>
+          <div style="font-size:9px;color:var(--text-dim);letter-spacing:0.15em;margin-top:12px;">GENERATING MATCHED SET…</div>
+        </div>
+        <div id="cp-output" style="display:none;">
+          <div style="font-size:9px;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;">Caption</div>
+          <div class="caption-area" id="cp-caption" style="margin-bottom:14px;"></div>
+
+          <div style="font-size:9px;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;">Hashtags</div>
+          <div class="hashtag-wrap" id="cp-hashtags" style="margin-bottom:14px;"></div>
+
+          <div id="cp-script-section" style="display:none;margin-bottom:14px;">
+            <div style="font-size:9px;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;">Video Script</div>
+            <div class="script-block"><div class="script-tag tag-hook">Hook</div><div class="script-text" id="cp-script-hook"></div></div>
+            <div class="script-block"><div class="script-tag tag-body">Body</div><div class="script-text" id="cp-script-body"></div></div>
+            <div class="script-block"><div class="script-tag tag-cta">CTA</div><div class="script-text" id="cp-script-cta"></div></div>
+          </div>
+
+          <div style="font-size:9px;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;">Image Prompt — paste into Gemini / Nano Banana Pro</div>
+          <div class="caption-area" id="cp-image-prompt" style="font-size:11px;margin-bottom:14px;"></div>
+
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="copyCPPrompt()">📋 Copy Prompt</button>
+            <button class="btn btn-gold btn-sm" style="flex:1;" onclick="generateContentSet()">⟳ Regenerate</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div style="font-size:9px;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;margin:14px 0 8px;">Step 2 — Attach Your Finished Image</div>
+          <input type="file" id="cp-finished-image-input" accept="image/*" style="display:none;" onchange="handleCPFinishedImageUpload(event)">
+          <div class="upload-zone" onclick="document.getElementById('cp-finished-image-input').click()" id="cp-finished-upload-zone">
+            <div class="upload-icon">▲</div>
+            <div class="upload-text">Upload the image you generated in Gemini</div>
+            <div class="upload-sub">This saves to your Library, approved and ready to post</div>
+          </div>
+          <div id="cp-finished-preview-wrap" style="display:none;margin-top:12px;">
+            <img id="cp-finished-preview" style="width:100%;max-width:280px;display:block;margin:0 auto;border-radius:6px;border:1px solid var(--border2);" />
+            <button class="btn btn-gold btn-sm" style="width:100%;margin-top:10px;" id="btn-cp-approve" onclick="attachCPImage()">✓ Save to Library</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ LIBRARY ═══ -->
+  <div class="content" id="page-library">
+    <div class="section-header">
+      <div class="section-header-row">
+        <div><div class="gold-line"></div><div class="section-title">Library</div><div class="section-sub">Approved content · Auto-posts on schedule</div></div>
+        <button class="btn btn-ghost btn-sm" onclick="loadLibrary()" style="margin-top:4px;">⟳ Refresh</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body" style="padding:12px 14px;">
+        <div class="toggle-wrap" style="display:inline-flex;">
+          <button class="toggle-btn active" data-libfilter="all" onclick="selectLibraryFilter(this)">All</button>
+          <button class="toggle-btn" data-libfilter="awaiting_image" onclick="selectLibraryFilter(this)">Awaiting Image</button>
+          <button class="toggle-btn" data-libfilter="approved" onclick="selectLibraryFilter(this)">Approved</button>
+          <button class="toggle-btn" data-libfilter="posted" onclick="selectLibraryFilter(this)">Posted</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body" style="padding:8px 14px;" id="library-list">
+        <div style="font-size:10px;color:var(--text-dim);text-align:center;padding:24px 0;">Loading library…</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content" id="page-script">
+    <div class="section-header">
+      <div class="section-header-row">
+        <div><div class="gold-line"></div><div class="section-title">Script Generator</div><div class="section-sub">AI-powered · Live generation</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button class="btn btn-ghost btn-sm" id="btn-regen" onclick="generateScript()">⟳ Regenerate</button>
+          <button class="btn btn-gold btn-sm" id="btn-approve" onclick="approveScript()">✓ Approve</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body" style="padding:12px 14px;">
+        <div style="font-size:8px;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;">Content Type</div>
+        <div class="type-scroll" id="type-selector">
+          <button class="type-btn active" data-type="App Features" onclick="selectType(this)">App Features</button>
+          <button class="type-btn" data-type="AI Coach in Action" onclick="selectType(this)">AI Coach in Action</button>
+          <button class="type-btn" data-type="POV Content" onclick="selectType(this)">POV Content</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Generated Script</span><span style="font-size:9px;color:var(--gold);letter-spacing:0.1em;" id="script-type-badge">APP FEATURES</span></div>
+      <div class="card-body" id="script-output">
+        <div id="script-loading" style="display:none;text-align:center;padding:32px 0;"><div class="gen-spinner"></div><div style="font-size:9px;color:var(--text-dim);letter-spacing:0.15em;margin-top:12px;" id="loading-label">GENERATING SCRIPT…</div></div>
+        <div id="script-blocks">
+          <div class="script-block"><div class="script-tag tag-hook">Hook · 0–2s</div><div class="script-text" id="hook-text">"Your coach noticed you skipped lunch. It already knows."</div></div>
+          <div class="script-block"><div class="script-tag tag-body">Body · 2–20s</div><div class="script-text" id="body-text">"Most apps give you a plan and disappear. This one doesn't. It checks in. It notices when something's off — skipped meals, missed workouts, low sleep. Then it adjusts. Every week. Without you asking."</div></div>
+          <div class="script-block"><div class="script-tag tag-cta">CTA · 20–25s</div><div class="script-text" id="cta-text">"Link in bio — 3 days free."</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Production Notes</span></div>
+      <div class="card-body" id="filming-notes" style="font-size:11px;color:var(--text-mid);line-height:1.8;">
+        <div style="margin-bottom:6px;">📱 <strong style="color:var(--text);">Format:</strong> Screen recording or AI-generated graphic. No face cam.</div>
+        <div style="margin-bottom:6px;">🎨 <strong style="color:var(--text);">Visual:</strong> Dark mode UI, clean taps, no clutter. Hard cuts only.</div>
+        <div style="margin-bottom:6px;">🔊 <strong style="color:var(--text);">Voiceover (optional):</strong> Flat, monotone if used. Let the screen do the work.</div>
+        <div>⏱ <strong style="color:var(--text);">Target length:</strong> 15–30 seconds</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Approved Scripts</span><span style="font-size:9px;color:var(--text-dim);letter-spacing:0.1em;" id="approved-count">0 SAVED</span></div>
+      <div class="card-body" style="padding:8px 14px;" id="approved-list"><div style="font-size:10px;color:var(--text-dim);text-align:center;padding:16px 0;">No approved scripts yet.</div></div>
+    </div>
+  </div>
+
+  <!-- ═══ VIDEO EDITOR ═══ -->
+  <div class="content" id="page-video">
+    <div class="section-header"><div class="gold-line"></div><div class="section-title">Video Prompts</div><div class="section-sub">Screenshot → Video Prompt → Generate Elsewhere</div></div>
+
+    <div class="card">
+      <div class="card-body" style="font-size:10px;color:var(--text-mid);line-height:1.7;">
+        Upload a screenshot. The AI writes a detailed motion/teaser video prompt — camera movement, pacing, reveal timing, mood — for an AI video tool (Runway, Luma, Pika, etc) to generate the actual clip.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Upload Screenshot</span></div>
+      <div class="card-body">
+        <input type="file" id="video-screenshot-input" accept="image/*" style="display:none;" onchange="handleVideoScreenshotUpload(event)">
+        <div class="upload-zone" onclick="document.getElementById('video-screenshot-input').click()" id="video-upload-zone">
+          <div class="upload-icon">▲</div>
+          <div class="upload-text">Tap to upload an app screenshot</div>
+          <div class="upload-sub">PNG or JPG · Dark mode preferred · No clutter</div>
+        </div>
+        <div id="video-screenshot-preview-wrap" style="display:none;margin-top:12px;">
+          <img id="video-screenshot-preview" style="width:100%;max-width:280px;display:block;margin:0 auto;border-radius:6px;border:1px solid var(--border2);" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body" style="padding:12px 14px;">
+        <div style="font-size:8px;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;">Content Pillar</div>
+        <div class="type-scroll" id="video-type-selector">
+          <button class="type-btn active" data-vtype="App Features" onclick="selectVideoType(this)">App Features</button>
+          <button class="type-btn" data-vtype="AI Coach in Action" onclick="selectVideoType(this)">AI Coach in Action</button>
+          <button class="type-btn" data-vtype="POV Content" onclick="selectVideoType(this)">POV Content</button>
+        </div>
+        <div style="font-size:8px;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin:14px 0 8px;">Mood</div>
+        <div class="toggle-wrap" style="display:inline-flex;">
+          <button class="toggle-btn active" data-mood="premium-teaser" onclick="selectVideoMood(this)">Premium Teaser</button>
+          <button class="toggle-btn" data-mood="fast-cut" onclick="selectVideoMood(this)">Fast Cut</button>
+          <button class="toggle-btn" data-mood="minimal-reveal" onclick="selectVideoMood(this)">Minimal Reveal</button>
+        </div>
+        <div style="font-size:8px;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin:14px 0 8px;">Duration</div>
+        <div class="toggle-wrap" style="display:inline-flex;">
+          <button class="toggle-btn" data-duration="4" onclick="selectVideoDuration(this)">4s</button>
+          <button class="toggle-btn active" data-duration="6" onclick="selectVideoDuration(this)">6s</button>
+          <button class="toggle-btn" data-duration="8" onclick="selectVideoDuration(this)">8s</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-body" style="text-align:center;">
+        <button class="btn btn-gold" id="btn-generate-video-prompt" onclick="generateVideoPrompt()" style="width:100%;padding:12px;" disabled>Upload a screenshot first</button>
+      </div>
+    </div>
+
+    <div class="card" id="video-result-card" style="display:none;">
+      <div class="card-header"><span class="card-title">Generated Video Prompt</span></div>
+      <div class="card-body">
+        <div id="video-loading" style="display:none;text-align:center;padding:32px 0;">
+          <div class="gen-spinner"></div>
+          <div style="font-size:9px;color:var(--text-dim);letter-spacing:0.15em;margin-top:12px;">WRITING VIDEO PROMPT…</div>
+        </div>
+        <div id="video-output" style="display:none;">
+          <div style="font-size:9px;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;">Video Prompt — copy into your video generator</div>
+          <div class="caption-area" id="video-prompt-text" style="font-size:11px;margin-bottom:14px;"></div>
+          <div style="font-size:11px;color:var(--text-mid);margin-bottom:12px;"><strong style="color:var(--text);">On-screen text:</strong> <span id="video-onscreen-text"></span></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="copyVideoPrompt()">📋 Copy Prompt</button>
+            <button class="btn btn-gold btn-sm" style="flex:1;" onclick="generateVideoPrompt()">⟳ Regenerate</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ AI GRAPHICS ═══ -->
+  <div class="content" id="page-graphics">
+    <div class="section-header">
+      <div class="section-header-row">
+        <div><div class="gold-line"></div><div class="section-title">AI Graphics</div><div class="section-sub">Screenshot → Image Prompt → Generate Elsewhere</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body" style="font-size:10px;color:var(--text-mid);line-height:1.7;">
+        Upload a real screenshot. The AI looks at it and writes a detailed prompt — optimized for Nano Banana Pro's reference-image and text-rendering strengths — to create the polished mockup, plus matching headline copy. Attach your screenshot as the reference image in Nano Banana Pro, then paste this prompt.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Upload Screenshot</span></div>
+      <div class="card-body">
+        <input type="file" id="screenshot-input" accept="image/*" style="display:none;" onchange="handleScreenshotUpload(event)">
+        <div class="upload-zone" onclick="document.getElementById('screenshot-input').click()" id="upload-zone">
+          <div class="upload-icon">▲</div>
+          <div class="upload-text">Tap to upload an app screenshot</div>
+          <div class="upload-sub">PNG or JPG · Dark mode preferred · No clutter</div>
+        </div>
+        <div id="screenshot-preview-wrap" style="display:none;margin-top:12px;">
+          <img id="screenshot-preview" style="width:100%;max-width:280px;display:block;margin:0 auto;border-radius:6px;border:1px solid var(--border2);" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body" style="padding:12px 14px;">
+        <div style="font-size:8px;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;">Content Pillar</div>
+        <div class="type-scroll" id="graphic-type-selector">
+          <button class="type-btn active" data-type="App Features" onclick="selectGraphicType(this)">App Features</button>
+          <button class="type-btn" data-type="AI Coach in Action" onclick="selectGraphicType(this)">AI Coach in Action</button>
+          <button class="type-btn" data-type="POV Content" onclick="selectGraphicType(this)">POV Content</button>
+        </div>
+        <div style="font-size:8px;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin:14px 0 8px;">Layout</div>
+        <div class="toggle-wrap" style="display:inline-flex;">
+          <button class="toggle-btn active" data-layout="single-phone" onclick="selectLayout(this)">Single Phone</button>
+          <button class="toggle-btn" data-layout="multi-phone" onclick="selectLayout(this)">Multi Phone</button>
+          <button class="toggle-btn" data-layout="centered" onclick="selectLayout(this)">Centered</button>
+        </div>
+        <div style="font-size:8px;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin:14px 0 8px;">Style</div>
+        <div class="toggle-wrap" style="display:inline-flex;">
+          <button class="toggle-btn active" data-style="angled-3d" onclick="selectStyle(this)">3D Angled</button>
+          <button class="toggle-btn" data-style="flat" onclick="selectStyle(this)">Flat</button>
+          <button class="toggle-btn" data-style="floating" onclick="selectStyle(this)">Floating</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-body" style="text-align:center;">
+        <button class="btn btn-gold" id="btn-generate-graphic" onclick="generateGraphic()" style="width:100%;padding:12px;" disabled>Upload a screenshot first</button>
+      </div>
+    </div>
+
+    <div class="card" id="graphic-result-card" style="display:none;">
+      <div class="card-header"><span class="card-title">Generated Prompt</span></div>
+      <div class="card-body">
+        <div id="graphic-loading" style="display:none;text-align:center;padding:32px 0;">
+          <div class="gen-spinner"></div>
+          <div style="font-size:9px;color:var(--text-dim);letter-spacing:0.15em;margin-top:12px;">WRITING IMAGE PROMPT…</div>
+        </div>
+        <div id="graphic-output" style="display:none;">
+          <div style="font-size:9px;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;">Image Prompt — copy into your image generator</div>
+          <div class="caption-area" id="graphic-image-prompt" style="font-size:11px;margin-bottom:14px;"></div>
+          <div style="font-size:9px;color:var(--gold);margin-bottom:12px;">📎 <span id="graphic-usage-note">Attach your screenshot as the reference image in Nano Banana Pro, then paste this prompt.</span></div>
+          <div style="font-size:11px;color:var(--text-mid);margin-bottom:4px;"><strong style="color:var(--text);">Headline:</strong> <span id="graphic-headline"></span></div>
+          <div style="font-size:11px;color:var(--text-mid);margin-bottom:12px;"><strong style="color:var(--text);">Subhead:</strong> <span id="graphic-subhead"></span></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="copyPrompt()">📋 Copy Prompt</button>
+            <button class="btn btn-gold btn-sm" style="flex:1;" onclick="generateGraphic()">⟳ Regenerate</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CAPTIONS ═══ -->
+  <div class="content" id="page-captions">
+    <div class="section-header">
+      <div class="section-header-row">
+        <div><div class="gold-line"></div><div class="section-title">Caption Writer</div><div class="section-sub">Value-first · Never salesy</div></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+          <div class="toggle-wrap"><button class="toggle-btn active">Reel</button><button class="toggle-btn">Carousel</button><button class="toggle-btn">Graphic</button></div>
+          <button class="btn btn-gold btn-sm">⟳ Regenerate</button>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div class="card-header"><span class="card-title">Caption</span></div><div class="card-body"><div class="caption-area">Most fitness apps give you a plan. Evorá gives you a coach.<br><br>The difference is your coach notices when you skip a meal at noon and reaches out before you even open the app.<br><br>It learns your schedule. Your struggles. Your patterns.<br><br>Link in bio — 3 days free.</div></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Hashtags</span></div><div class="card-body"><div class="hashtag-wrap"><span class="hashtag">#AICoach</span><span class="hashtag">#FitnessApp</span><span class="hashtag">#FitnessTech</span><span class="hashtag">#WorkoutProgram</span><span class="hashtag niche">#MealPlan</span><span class="hashtag niche">#FatLoss</span><span class="hashtag niche">#evora</span><span class="hashtag niche">#redefineyourlimits</span></div><div style="margin-top:10px;font-size:9px;color:var(--text-dim);">4 primary/secondary · 4 niche (rotates per post topic) · 8 total</div></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Caption Score</span></div><div class="card-body"><div class="metric-row"><span class="metric-name">Hook strength</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:88%"></div></div><span class="metric-val">88%</span></div><div class="metric-row"><span class="metric-name">Value density</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:91%"></div></div><span class="metric-val">91%</span></div><div class="metric-row"><span class="metric-name">Salesy tone</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:8%;background:#4caf7a"></div></div><span class="metric-val" style="color:#4caf7a;">Low</span></div><div class="metric-row"><span class="metric-name">ICP alignment</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:94%"></div></div><span class="metric-val">94%</span></div><div class="metric-row"><span class="metric-name">CTA clarity</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:82%"></div></div><span class="metric-val">82%</span></div></div></div>
+  </div>
+
+  <!-- ═══ SCHEDULE ═══ -->
+  <div class="content" id="page-schedule">
+    <div class="section-header">
+      <div class="section-header-row">
+        <div><div class="gold-line"></div><div class="section-title">Post Schedule</div><div class="section-sub">7 posts per week · Auto-published</div></div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:4px;">Edit Times</button>
+      </div>
+    </div>
+    <div class="grid-7">
+      <div class="schedule-day posted"><div class="day-name">Mon</div><div class="day-type">App Features</div><div class="day-indicator posted"></div></div>
+      <div class="schedule-day posted"><div class="day-name">Tue</div><div class="day-type">AI Coach</div><div class="day-indicator posted"></div></div>
+      <div class="schedule-day posted"><div class="day-name">Wed</div><div class="day-type">POV Content</div><div class="day-indicator posted"></div></div>
+      <div class="schedule-day posted"><div class="day-name">Thu</div><div class="day-type">App Features</div><div class="day-indicator posted"></div></div>
+      <div class="schedule-day today"><div class="day-name">Fri ←</div><div class="day-type">AI Coach</div><div class="day-indicator today"></div></div>
+      <div class="schedule-day"><div class="day-name">Sat</div><div class="day-type">POV Content</div><div class="day-indicator upcoming"></div></div>
+      <div class="schedule-day"><div class="day-name">Sun</div><div class="day-type">App Features</div><div class="day-indicator upcoming"></div></div>
+    </div>
+    <div class="card"><div class="card-header"><span class="card-title">Optimal Post Times</span></div><div class="card-body"><div class="metric-row"><span class="metric-name">Primary</span><span class="metric-val" style="color:var(--gold);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;">6:00 AM</span></div><div style="font-size:9px;color:var(--text-dim);padding:0 0 10px 0;">Morning scroll · Before the day starts</div><div class="metric-row"><span class="metric-name">Secondary</span><span class="metric-val" style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;">12:00 PM</span></div><div style="font-size:9px;color:var(--text-dim);padding:0 0 10px 0;">Lunch scroll · High intent browsing</div><div class="metric-row"><span class="metric-name">Evening</span><span class="metric-val" style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;">7:30 PM</span></div><div style="font-size:9px;color:var(--text-dim);padding-top:4px;">Post-work · Highest engagement rate</div></div></div>
+  </div>
+
+  <!-- ═══ DM AUTOMATION ═══ -->
+  <div class="content" id="page-dms">
+    <div class="section-header">
+      <div class="section-header-row">
+        <div><div class="gold-line"></div><div class="section-title">DM Automation</div><div class="section-sub">Triggered · Warm, not spammy</div></div>
+        <div class="status-pill" style="margin-top:4px;background:rgba(76,175,122,0.08);border:1px solid rgba(76,175,122,0.25);color:#4caf7a;"><div class="status-dot"></div> Running</div>
+      </div>
+    </div>
+    <div class="grid-4">
+      <div class="stat-card"><div class="stat-label">Triggers Today</div><div class="stat-value">12</div><div class="stat-change up">↑ "interested" comments</div></div>
+      <div class="stat-card"><div class="stat-label">DMs Sent</div><div class="stat-value">12</div><div class="stat-change">100% send rate</div></div>
+      <div class="stat-card"><div class="stat-label">Replies</div><div class="stat-value">7</div><div class="stat-change up">58.3% reply rate</div></div>
+      <div class="stat-card"><div class="stat-label">Conversions</div><div class="stat-value">3</div><div class="stat-change up">25% → trial</div></div>
+    </div>
+    <div class="card"><div class="card-header"><span class="card-title">Recent DMs</span></div><div class="card-body" style="padding:8px 14px;"><div class="dm-row"><div class="dm-avatar">JR</div><div class="dm-name">@jryan.builds</div><div class="dm-trigger">commented "interested"</div><div class="dm-result">✓ Trial</div></div><div class="dm-row"><div class="dm-avatar">MK</div><div class="dm-name">@mkallah</div><div class="dm-trigger">commented "how does this work"</div><div class="dm-result" style="color:#4c7ec9;">↗ Replied</div></div><div class="dm-row"><div class="dm-avatar">SV</div><div class="dm-name">@svyas_co</div><div class="dm-trigger">commented "need this"</div><div class="dm-result">✓ Trial</div></div><div class="dm-row"><div class="dm-avatar">LC</div><div class="dm-name">@lcalder</div><div class="dm-trigger">commented "interested"</div><div class="dm-result" style="color:var(--text-dim);">— No reply</div></div></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">DM Template</span></div><div class="card-body"><div class="caption-area" style="font-size:11px;min-height:auto;">Hey [name] — saw your comment.<br><br>Evorá's coach checks in, adjusts your program weekly, and notices when something's off — before you even open the app.<br><br>3 days free, no card. Here's the link: [App Store link]</div><div style="margin-top:10px;font-size:9px;color:var(--text-dim);">Triggers on: "interested" · "how" · "need this" · "link" · "sign me up"</div></div></div>
+  </div>
+
+  <!-- ═══ ANALYTICS ═══ -->
+  <div class="content" id="page-analytics">
+    <div class="section-header"><div class="gold-line"></div><div class="section-title">Analytics</div><div class="section-sub">Performance · Best content · Trends</div></div>
+    <div class="grid-4">
+      <div class="stat-card"><div class="stat-label">Reach (7d)</div><div class="stat-value">18.4k</div><div class="stat-change up">↑ +34%</div></div>
+      <div class="stat-card"><div class="stat-label">Impressions (7d)</div><div class="stat-value">31.2k</div><div class="stat-change up">↑ +28%</div></div>
+      <div class="stat-card"><div class="stat-label">Best Post</div><div class="stat-value" style="font-size:13px;">Pain &amp; Validation</div><div class="stat-change up">8.4% engagement</div></div>
+      <div class="stat-card"><div class="stat-label">Watch Time</div><div class="stat-value">68%</div><div class="stat-change up">↑ Above benchmark</div></div>
+    </div>
+    <div class="card"><div class="card-header"><span class="card-title">Top Content</span></div><div class="card-body" style="padding:8px 14px;"><div class="queue-item"><div style="font-size:9px;color:var(--gold);min-width:20px;">#1</div><div class="queue-info"><div class="queue-title">AI Coach in Action Reel</div><div class="queue-meta">6,241 views · 8.4% eng · 312 saves</div></div></div><div class="queue-item"><div style="font-size:9px;color:var(--text-mid);min-width:20px;">#2</div><div class="queue-info"><div class="queue-title">Transformation Story #3</div><div class="queue-meta">4,882 views · 7.1% eng · 241 saves</div></div></div><div class="queue-item"><div style="font-size:9px;color:var(--text-mid);min-width:20px;">#3</div><div class="queue-info"><div class="queue-title">Quote Card: "It checks in. You don't."</div><div class="queue-meta">3,104 views · 6.8% eng · 189 saves</div></div></div><div class="queue-item"><div style="font-size:9px;color:var(--text-mid);min-width:20px;">#4</div><div class="queue-info"><div class="queue-title">App Features Walkthrough</div><div class="queue-meta">2,941 views · 5.2% eng · 98 saves</div></div></div></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Content Type Performance</span></div><div class="card-body"><div class="metric-row"><span class="metric-name">Pain &amp; Validation</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:95%"></div></div><span class="metric-val">8.4%</span></div><div class="metric-row"><span class="metric-name">Transformation</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:80%"></div></div><span class="metric-val">7.1%</span></div><div class="metric-row"><span class="metric-name">Quote Graphics</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:76%"></div></div><span class="metric-val">6.8%</span></div><div class="metric-row"><span class="metric-name">Education</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:62%"></div></div><span class="metric-val">5.5%</span></div><div class="metric-row"><span class="metric-name">App Demo</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:58%"></div></div><span class="metric-val">5.2%</span></div></div></div>
+  </div>
+
+  <!-- ═══ FUNNEL ═══ -->
+  <div class="content" id="page-funnel">
+    <div class="section-header"><div class="gold-line"></div><div class="section-title">Conversion Funnel</div><div class="section-sub">Scroll → Download · Monthly View</div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Funnel This Month</span></div><div class="card-body"><div class="funnel"><div class="funnel-step"><div class="funnel-bar-outer"><div class="funnel-bar-inner" style="width:100%;">Content Reach</div></div><div class="funnel-val">31,200</div></div><div style="font-size:8px;color:var(--text-dim);padding:2px 0 2px 4px;">↓ 24% stop scroll</div><div class="funnel-step"><div class="funnel-bar-outer"><div class="funnel-bar-inner" style="width:66%;">Profile Visits</div></div><div class="funnel-val">7,480</div></div><div style="font-size:8px;color:var(--text-dim);padding:2px 0 2px 4px;">↓ 25% click bio</div><div class="funnel-step"><div class="funnel-bar-outer"><div class="funnel-bar-inner" style="width:40%;">Link Clicks</div></div><div class="funnel-val">1,870</div></div><div style="font-size:8px;color:var(--text-dim);padding:2px 0 2px 4px;">↓ 36% tap download</div><div class="funnel-step"><div class="funnel-bar-outer"><div class="funnel-bar-inner" style="width:22%;">Downloads</div></div><div class="funnel-val">673</div></div><div style="font-size:8px;color:var(--text-dim);padding:2px 0 2px 4px;">↓ 51% activate trial</div><div class="funnel-step"><div class="funnel-bar-outer"><div class="funnel-bar-inner" style="width:11%;">Trial Starts</div></div><div class="funnel-val">344</div></div><div style="font-size:8px;color:var(--text-dim);padding:2px 0 2px 4px;">↓ 4% convert to paid</div><div class="funnel-step"><div class="funnel-bar-outer"><div class="funnel-bar-inner" style="width:4%;">Paid</div></div><div class="funnel-val">14</div></div></div></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Revenue Snapshot</span></div><div class="card-body"><div class="metric-row"><span class="metric-name">Standard ($29.99)</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:60%"></div></div><span class="metric-val">8 users</span></div><div class="metric-row"><span class="metric-name">Elite ($49.99)</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:40%"></div></div><span class="metric-val">6 users</span></div><div class="divider"></div><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:9px;color:var(--text-dim);letter-spacing:0.1em;">MRR</span><span style="font-family:'Syne',sans-serif;font-size:22px;font-weight:700;color:var(--gold);">$540</span></div></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Bottleneck Analysis</span></div><div class="card-body" style="font-size:10px;color:var(--text-mid);line-height:1.9;"><div style="margin-bottom:6px;"><span style="color:#c94c4c;">↓ Weakest:</span> <span style="color:var(--text);">Trial → Paid (4%)</span></div><div style="margin-bottom:6px;"><span style="color:var(--gold);">→ Priority:</span> <span style="color:var(--text);">Onboarding email sequence</span></div><div style="margin-bottom:6px;"><span style="color:#4caf7a;">↑ Strongest:</span> <span style="color:var(--text);">Downloads → Trial (51%)</span></div><div><span style="color:var(--text-dim);">Increase trial → paid from 4% → 8% to hit 25-user goal</span></div></div></div>
+  </div>
+
+</div><!-- end .main -->
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <div class="bnav-item active" onclick="showPage('overview',this,true)"><div class="bnav-icon">◈</div><div class="bnav-label">Overview</div></div>
+    <div class="bnav-item" onclick="showPage('createpost',this,true)"><div class="bnav-icon">✦</div><div class="bnav-label">Create</div></div>
+    <div class="bnav-item" onclick="showPage('library',this,true)"><div class="bnav-icon">▤</div><div class="bnav-label">Library</div></div>
+    <div class="bnav-item" onclick="showPage('dms',this,true)"><div class="bnav-icon">◉</div><div class="bnav-label">DMs</div><div class="bnav-badge">3</div></div>
+    <div class="bnav-item" id="more-btn" onclick="toggleMore(this)"><div class="bnav-icon">⋯</div><div class="bnav-label">More</div></div>
+  </div>
+</nav>
+
+<!-- MORE DRAWER -->
+<div class="more-drawer" id="more-drawer">
+  <div class="more-item" onclick="showPage('script',null,true);closeMore()"><div class="more-item-icon">✦</div><div class="more-item-label">Script</div></div>
+  <div class="more-item" onclick="showPage('video',null,true);closeMore()"><div class="more-item-icon">▶</div><div class="more-item-label">Video</div></div>
+  <div class="more-item" onclick="showPage('graphics',null,true);closeMore()"><div class="more-item-icon">◻</div><div class="more-item-label">Graphics</div></div>
+  <div class="more-item" onclick="showPage('captions',null,true);closeMore()"><div class="more-item-icon">✐</div><div class="more-item-label">Captions</div></div>
+  <div class="more-item" onclick="showPage('schedule',null,true);closeMore()"><div class="more-item-icon">◷</div><div class="more-item-label">Schedule</div></div>
+  <div class="more-item" onclick="showPage('analytics',null,true);closeMore()"><div class="more-item-icon">◌</div><div class="more-item-label">Analytics</div></div>
+  <div class="more-item" onclick="showPage('funnel',null,true);closeMore()"><div class="more-item-icon">▽</div><div class="more-item-label">Funnel</div></div>
+</div>
+
+<script>
+const pageTitles = {
+  overview:['Overview','Friday · Week 4 of Campaign'],
+  createpost:['Create Post','Pillar → Matched Caption + Image Prompt'],
+  library:['Library','Approved content · Auto-posts on schedule'],
+  script:['Script Generator','AI-powered · Live generation'],
+  video:['Video Prompts','Screenshot → Video Prompt → Generate Elsewhere'],
+  graphics:['AI Graphics','Auto-generated · Evorá branded'],
+  captions:['Caption Writer','Value-first · Never salesy'],
+  schedule:['Post Schedule','7 posts per week · Auto-published'],
+  dms:['DM Automation','Triggered responses · Warm, not spammy'],
+  analytics:['Analytics','Performance · Best content · Trends'],
+  funnel:['Conversion Funnel','Scroll → Download · Monthly view'],
+};
+
+function showPage(id, el, isMobile) {
+  document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const t = pageTitles[id] || ['',''];
+  const pt = document.getElementById('page-title');
+  const pd = document.getElementById('page-date');
+  if (pt) pt.textContent = t[0];
+  if (pd) pd.textContent = t[1];
+  if (isMobile) {
+    document.querySelectorAll('.bnav-item').forEach(n => n.classList.remove('active'));
+    if (el) el.classList.add('active');
+    window.scrollTo(0,0);
+  } else {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (el) el.classList.add('active');
+    else if (event && event.currentTarget) event.currentTarget.classList.add('active');
+  }
+}
+
+function toggleMore(el) {
+  const d = document.getElementById('more-drawer');
+  d.classList.toggle('open');
+  el.classList.toggle('active');
+}
+function closeMore() {
+  document.getElementById('more-drawer').classList.remove('open');
+  document.getElementById('more-btn').classList.remove('active');
+}
+document.addEventListener('click', e => {
+  const d = document.getElementById('more-drawer');
+  const mb = document.getElementById('more-btn');
+  if (d.classList.contains('open') && !d.contains(e.target) && !mb.contains(e.target)) {
+    d.classList.remove('open'); mb.classList.remove('active');
+  }
+});
+
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    this.closest('.toggle-wrap').querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// ─── SCRIPT GENERATOR ───
+// ─── LIVE BACKEND CONNECTION ───────────────────────────────
+const API_BASE = 'https://evora-ai-agent-production.up.railway.app/api';
+let previousHooks = [];
+
+let currentType = 'App Features';
+let approvedScripts = [];
+let isGenerating = false;
+
+function selectType(el) {
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentType = el.dataset.type;
+}
+
+async function generateScript() {
+  if (isGenerating) return;
+  isGenerating = true;
+  const loading = document.getElementById('script-loading');
+  const blocks = document.getElementById('script-blocks');
+  const badge = document.getElementById('script-type-badge');
+  const regenBtn = document.getElementById('btn-regen');
+  loading.style.display = 'block'; blocks.style.display = 'none';
+  regenBtn.textContent = '⟳ Generating…'; regenBtn.disabled = true;
+  badge.textContent = currentType.toUpperCase();
+  const msgs = ['GENERATING HOOK…','WRITING BODY…','CRAFTING CTA…','FINISHING UP…'];
+  let mi = 0;
+  const interval = setInterval(() => { document.getElementById('loading-label').textContent = msgs[Math.min(mi++, msgs.length-1)]; }, 900);
+  try {
+    const res = await fetch(API_BASE + '/scripts/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content_type: currentType, previous_hooks: previousHooks })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Generation failed');
+    const script = data.script;
+    document.getElementById('hook-text').textContent = `"${script.hook}"`;
+    document.getElementById('body-text').textContent = `"${script.body}"`;
+    document.getElementById('cta-text').textContent = `"${script.cta}"`;
+    document.getElementById('filming-notes').innerHTML = `<div style="font-size:11px;color:var(--text-mid);line-height:1.8;">${(script.filming_notes || '').replace(/\n/g,'<br>')}<br><br>⏱ <strong style="color:var(--text);">Est. length:</strong> ~${script.estimated_seconds}s</div>`;
+    previousHooks.push(script.hook);
+    if (previousHooks.length > 10) previousHooks.shift();
+    clearInterval(interval);
+    loading.style.display='none'; blocks.style.display='block';
+    document.querySelectorAll('.script-block').forEach((el,i) => {
+      el.style.opacity='0'; el.style.transform='translateY(8px)';
+      setTimeout(() => { el.style.transition='all 0.3s ease'; el.style.opacity='1'; el.style.transform='translateY(0)'; }, i*120);
+    });
+  } catch(err) {
+    clearInterval(interval);
+    loading.style.display='none'; blocks.style.display='block';
+    document.getElementById('hook-text').textContent = '⚠ Generation failed: ' + err.message;
+    document.getElementById('body-text').textContent = '';
+    document.getElementById('cta-text').textContent = '';
+  }
+  regenBtn.textContent = '⟳ Regenerate'; regenBtn.disabled = false; isGenerating = false;
+}
+
+async function approveScript() {
+  const hook = document.getElementById('hook-text').textContent;
+  if (!hook || hook.includes('⚠')) return;
+  const entry = { type:currentType, hook, body:document.getElementById('body-text').textContent, cta:document.getElementById('cta-text').textContent, time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) };
+  approvedScripts.unshift(entry);
+  renderApproved();
+  const btn = document.getElementById('btn-approve');
+  btn.textContent = '✓ Saved!'; btn.style.background = 'var(--green)';
+  setTimeout(() => { btn.textContent = '✓ Approve'; btn.style.background = ''; }, 1500);
+  try {
+    await fetch(API_BASE + '/scripts/approve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content_type: currentType, hook, body: entry.body, cta: entry.cta })
+    });
+  } catch (e) { /* silent fail, already saved locally */ }
+}
+
+function renderApproved() {
+  const list = document.getElementById('approved-list');
+  const count = document.getElementById('approved-count');
+  count.textContent = `${approvedScripts.length} SAVED`;
+  if (!approvedScripts.length) { list.innerHTML = '<div style="font-size:10px;color:var(--text-dim);text-align:center;padding:16px 0;">No approved scripts yet.</div>'; return; }
+  list.innerHTML = approvedScripts.map((s,i) => `<div class="approved-item" onclick="loadApproved(${i})"><div class="approved-tag">${s.type.split(' ').map(w=>w[0]).join('')}</div><div class="approved-preview">${s.hook.replace(/"/g,'')}</div><div style="font-size:8px;color:var(--text-dim);flex-shrink:0;">${s.time}</div></div>`).join('');
+}
+
+function loadApproved(i) {
+  const s = approvedScripts[i];
+  document.getElementById('hook-text').textContent = s.hook;
+  document.getElementById('body-text').textContent = s.body;
+  document.getElementById('cta-text').textContent = s.cta;
+  document.getElementById('script-type-badge').textContent = s.type.toUpperCase();
+  currentType = s.type;
+}
+
+// ─── AI GRAPHICS ────────────────────────────────────────
+let uploadedScreenshotBase64 = null;
+let graphicType = 'App Features';
+let graphicLayout = 'single-phone';
+let graphicStyle = 'angled-3d';
+
+function handleScreenshotUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    uploadedScreenshotBase64 = e.target.result;
+    document.getElementById('screenshot-preview').src = uploadedScreenshotBase64;
+    document.getElementById('screenshot-preview-wrap').style.display = 'block';
+    document.getElementById('upload-zone').style.display = 'none';
+    const btn = document.getElementById('btn-generate-graphic');
+    btn.disabled = false;
+    btn.textContent = '✦ Generate Prompt';
+  };
+  reader.readAsDataURL(file);
+}
+
+function selectGraphicType(el) {
+  document.querySelectorAll('#graphic-type-selector .type-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  graphicType = el.dataset.type;
+}
+
+function selectLayout(el) {
+  document.querySelectorAll('[data-layout]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  graphicLayout = el.dataset.layout;
+}
+
+function selectStyle(el) {
+  document.querySelectorAll('[data-style]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  graphicStyle = el.dataset.style;
+}
+
+async function generateGraphic() {
+  if (!uploadedScreenshotBase64) return;
+  const btn = document.getElementById('btn-generate-graphic');
+  const resultCard = document.getElementById('graphic-result-card');
+  const loading = document.getElementById('graphic-loading');
+  const output = document.getElementById('graphic-output');
+
+  resultCard.style.display = 'block';
+  loading.style.display = 'block';
+  output.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = '⟳ Generating…';
+
+  try {
+    const res = await fetch(API_BASE + '/graphics/prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image: uploadedScreenshotBase64,
+        content_pillar: graphicType,
+        layout: graphicLayout,
+        style: graphicStyle
+      })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Generation failed');
+
+    document.getElementById('graphic-image-prompt').textContent = data.image_prompt;
+    document.getElementById('graphic-usage-note').textContent = data.usage_note || 'Attach your screenshot as the reference image in Nano Banana Pro, then paste this prompt.';
+    document.getElementById('graphic-headline').textContent = data.headline;
+    document.getElementById('graphic-subhead').textContent = data.subhead;
+
+    loading.style.display = 'none';
+    output.style.display = 'block';
+  } catch (err) {
+    loading.style.display = 'none';
+    output.style.display = 'block';
+    document.getElementById('graphic-image-prompt').textContent = '⚠ ' + err.message;
+    document.getElementById('graphic-headline').textContent = '';
+    document.getElementById('graphic-subhead').textContent = '';
+  }
+
+  btn.disabled = false;
+  btn.textContent = '✦ Generate Prompt';
+}
+
+function copyPrompt() {
+  const promptText = document.getElementById('graphic-image-prompt').textContent;
+  navigator.clipboard.writeText(promptText).then(() => {
+    const btn = document.querySelector('[onclick="copyPrompt()"]');
+    if (btn) {
+      const original = btn.textContent;
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => { btn.textContent = original; }, 1500);
+    }
+  });
+}
+
+// ─── VIDEO PROMPT GENERATOR ────────────────────────────────
+let uploadedVideoScreenshotBase64 = null;
+let videoType = 'App Features';
+let videoMood = 'premium-teaser';
+let videoDuration = 6;
+
+function handleVideoScreenshotUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    uploadedVideoScreenshotBase64 = e.target.result;
+    document.getElementById('video-screenshot-preview').src = uploadedVideoScreenshotBase64;
+    document.getElementById('video-screenshot-preview-wrap').style.display = 'block';
+    document.getElementById('video-upload-zone').style.display = 'none';
+    const btn = document.getElementById('btn-generate-video-prompt');
+    btn.disabled = false;
+    btn.textContent = '✦ Generate Video Prompt';
+  };
+  reader.readAsDataURL(file);
+}
+
+function selectVideoType(el) {
+  document.querySelectorAll('#video-type-selector .type-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  videoType = el.dataset.vtype;
+}
+
+function selectVideoMood(el) {
+  document.querySelectorAll('[data-mood]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  videoMood = el.dataset.mood;
+}
+
+function selectVideoDuration(el) {
+  document.querySelectorAll('[data-duration]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  videoDuration = parseInt(el.dataset.duration);
+}
+
+async function generateVideoPrompt() {
+  if (!uploadedVideoScreenshotBase64) return;
+  const btn = document.getElementById('btn-generate-video-prompt');
+  const resultCard = document.getElementById('video-result-card');
+  const loading = document.getElementById('video-loading');
+  const output = document.getElementById('video-output');
+
+  resultCard.style.display = 'block';
+  loading.style.display = 'block';
+  output.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = '⟳ Generating…';
+
+  try {
+    const res = await fetch(API_BASE + '/graphics/video-prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image: uploadedVideoScreenshotBase64,
+        content_pillar: videoType,
+        duration: videoDuration,
+        mood: videoMood
+      })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Generation failed');
+
+    document.getElementById('video-prompt-text').textContent = data.video_prompt;
+    document.getElementById('video-onscreen-text').textContent = data.on_screen_text || '(none)';
+
+    loading.style.display = 'none';
+    output.style.display = 'block';
+  } catch (err) {
+    loading.style.display = 'none';
+    output.style.display = 'block';
+    document.getElementById('video-prompt-text').textContent = '⚠ ' + err.message;
+    document.getElementById('video-onscreen-text').textContent = '';
+  }
+
+  btn.disabled = false;
+  btn.textContent = '✦ Generate Video Prompt';
+}
+
+function copyVideoPrompt() {
+  const promptText = document.getElementById('video-prompt-text').textContent;
+  navigator.clipboard.writeText(promptText).then(() => {
+    const btn = document.querySelector('[onclick="copyVideoPrompt()"]');
+    if (btn) {
+      const original = btn.textContent;
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => { btn.textContent = original; }, 1500);
+    }
+  });
+}
+
+// ─── CREATE POST (unified content generator) ────────────────
+let cpPillar = 'App Features';
+let cpFormat = 'static';
+let cpScreenshotBase64 = null;
+let cpFinishedImageBase64 = null;
+let cpCurrentItemId = null;
+
+let cpReferenceType = 'screenshot';
+
+async function classifyAndSelect() {
+  const description = document.getElementById('cp-intent-input').value.trim();
+  if (!description) {
+    alert('Describe what you want to post about first.');
+    return;
+  }
+
+  const btn = document.getElementById('btn-cp-classify');
+  const resultBox = document.getElementById('cp-classify-result');
+  btn.disabled = true;
+  btn.textContent = '⟳ Thinking…';
+  resultBox.style.display = 'none';
+
+  try {
+    const res = await fetch(API_BASE + '/content/classify-intent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Classification failed');
+
+    // Auto-select the matching pillar button
+    const pillarBtn = document.querySelector(`#cp-pillar-selector [data-pillar="${data.pillar}"]`);
+    if (pillarBtn) selectCPPillar(pillarBtn);
+
+    // Auto-select the matching format button
+    const formatBtn = document.querySelector(`[data-cpformat="${data.format}"]`);
+    if (formatBtn) selectCPFormat(formatBtn);
+
+    resultBox.style.display = 'block';
+    resultBox.innerHTML = `<strong style="color:var(--gold);">${data.pillar}</strong> · <strong style="color:var(--gold);">${data.format}</strong><br>${data.reasoning}`;
+  } catch (err) {
+    resultBox.style.display = 'block';
+    resultBox.innerHTML = `⚠ ${err.message}`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = '✦ Suggest Pillar & Format';
+}
+
+function selectCPPillar(el) {
+  document.querySelectorAll('#cp-pillar-selector .type-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  cpPillar = el.dataset.pillar;
+
+  const isTeaser = cpPillar === 'Teaser/Launch';
+  cpReferenceType = isTeaser ? 'logo' : 'screenshot';
+
+  document.getElementById('cp-upload-title').textContent = isTeaser ? 'Logo (optional)' : 'Screenshot';
+  document.getElementById('cp-upload-text').textContent = isTeaser ? 'Tap to upload your Evorá logo' : 'Tap to upload an app screenshot';
+  document.getElementById('cp-upload-sub').textContent = isTeaser
+    ? 'Use your real logo so it renders accurately on the phone screen'
+    : 'Required for App Features / AI Coach / POV';
+}
+
+function selectCPFormat(el) {
+  document.querySelectorAll('[data-cpformat]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  cpFormat = el.dataset.cpformat;
+}
+
+function handleCPScreenshotUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    cpScreenshotBase64 = e.target.result;
+    document.getElementById('cp-screenshot-preview').src = cpScreenshotBase64;
+    document.getElementById('cp-screenshot-preview-wrap').style.display = 'block';
+    document.getElementById('cp-upload-zone').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function generateContentSet() {
+  const resultCard = document.getElementById('cp-result-card');
+  const loading = document.getElementById('cp-loading');
+  const output = document.getElementById('cp-output');
+  const btn = document.getElementById('btn-cp-generate');
+
+  if (cpPillar !== 'Teaser/Launch' && !cpScreenshotBase64) {
+    alert('Please upload a screenshot for this content pillar, or switch to Teaser/Launch.');
+    return;
+  }
+
+  resultCard.style.display = 'block';
+  loading.style.display = 'block';
+  output.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = '⟳ Generating…';
+  document.getElementById('cp-result-pillar').textContent = cpPillar.toUpperCase();
+
+  try {
+    const res = await fetch(API_BASE + '/content/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pillar: cpPillar,
+        format: cpFormat,
+        screenshot: cpScreenshotBase64,
+        reference_type: cpReferenceType
+      })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Generation failed');
+
+    const item = data.item;
+    cpCurrentItemId = item.id;
+
+    document.getElementById('cp-caption').textContent = item.caption;
+    document.getElementById('cp-image-prompt').textContent = item.image_prompt;
+
+    const hashtagWrap = document.getElementById('cp-hashtags');
+    hashtagWrap.innerHTML = (item.hashtags || []).map(h => `<span class="hashtag niche">${h}</span>`).join('');
+
+    const scriptSection = document.getElementById('cp-script-section');
+    if (item.format === 'reel' && item.script) {
+      scriptSection.style.display = 'block';
+      document.getElementById('cp-script-hook').textContent = `"${item.script.hook}"`;
+      document.getElementById('cp-script-body').textContent = `"${item.script.body}"`;
+      document.getElementById('cp-script-cta').textContent = `"${item.script.cta}"`;
+    } else {
+      scriptSection.style.display = 'none';
+    }
+
+    // Reset finished image section for new generation
+    cpFinishedImageBase64 = null;
+    document.getElementById('cp-finished-preview-wrap').style.display = 'none';
+    document.getElementById('cp-finished-upload-zone').style.display = 'block';
+
+    loading.style.display = 'none';
+    output.style.display = 'block';
+  } catch (err) {
+    loading.style.display = 'none';
+    output.style.display = 'block';
+    document.getElementById('cp-caption').textContent = '⚠ ' + err.message;
+    document.getElementById('cp-image-prompt').textContent = '';
+  }
+
+  btn.disabled = false;
+  btn.textContent = '✦ Generate Content Set';
+}
+
+function copyCPPrompt() {
+  const promptText = document.getElementById('cp-image-prompt').textContent;
+  navigator.clipboard.writeText(promptText).then(() => {
+    const btn = document.querySelector('[onclick="copyCPPrompt()"]');
+    if (btn) {
+      const original = btn.textContent;
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => { btn.textContent = original; }, 1500);
+    }
+  });
+}
+
+function handleCPFinishedImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    cpFinishedImageBase64 = e.target.result;
+    document.getElementById('cp-finished-preview').src = cpFinishedImageBase64;
+    document.getElementById('cp-finished-preview-wrap').style.display = 'block';
+    document.getElementById('cp-finished-upload-zone').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function attachCPImage() {
+  if (!cpCurrentItemId || !cpFinishedImageBase64) return;
+  const btn = document.getElementById('btn-cp-approve');
+  btn.disabled = true;
+  btn.textContent = '⟳ Saving…';
+
+  try {
+    const res = await fetch(`${API_BASE}/content/${cpCurrentItemId}/attach-image`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: cpFinishedImageBase64 })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Failed to save');
+
+    btn.textContent = '✓ Saved to Library!';
+    btn.style.background = '#4caf7a';
+    setTimeout(() => { btn.textContent = '✓ Save to Library'; btn.style.background = ''; btn.disabled = false; }, 2000);
+  } catch (err) {
+    btn.textContent = '⚠ ' + err.message;
+    btn.disabled = false;
+  }
+}
+
+// ─── LIBRARY ────────────────────────────────────────────────
+let libraryFilter = 'all';
+
+function selectLibraryFilter(el) {
+  document.querySelectorAll('[data-libfilter]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  libraryFilter = el.dataset.libfilter;
+  loadLibrary();
+}
+
+async function loadLibrary() {
+  const list = document.getElementById('library-list');
+  list.innerHTML = '<div style="font-size:10px;color:var(--text-dim);text-align:center;padding:24px 0;">Loading library…</div>';
+
+  try {
+    const statusParam = libraryFilter !== 'all' ? `?status=${libraryFilter}` : '';
+    const res = await fetch(`${API_BASE}/content/library${statusParam}`);
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Failed to load library');
+
+    if (!data.items.length) {
+      list.innerHTML = '<div style="font-size:10px;color:var(--text-dim);text-align:center;padding:24px 0;">No items here yet.</div>';
+      return;
+    }
+
+    const statusColors = { awaiting_image: 'status-pending', approved: 'status-ready', posted: 'status-ready' };
+    const statusLabels = { awaiting_image: 'Awaiting Image', approved: 'Approved', posted: 'Posted' };
+
+    list.innerHTML = data.items.map(item => {
+      const scheduleRow = item.status === 'approved' ? `
+        <div style="display:flex;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+          <input type="datetime-local" id="sched-${item.id}" value="${item.scheduled_for ? item.scheduled_for.substring(0,16) : ''}"
+            style="flex:1;background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-size:10px;padding:6px 8px;border-radius:4px;font-family:'DM Mono',monospace;">
+          <button class="btn btn-gold btn-sm" style="padding:6px 10px;" onclick="setItemSchedule('${item.id}')">Set</button>
+          ${item.scheduled_for ? `<button class="btn btn-ghost btn-sm" style="padding:6px 8px;" onclick="clearItemSchedule('${item.id}')">✕</button>` : ''}
+        </div>
+        ${item.scheduled_for ? `<div style="font-size:9px;color:var(--gold);margin-top:4px;">📅 Scheduled: ${new Date(item.scheduled_for).toLocaleString()}</div>` : `<div style="font-size:9px;color:var(--text-dim);margin-top:4px;">No specific time — posts in next default window (6am/12pm/7:30pm)</div>`}
+        <div style="margin-top:8px;">
+          <input type="file" id="reattach-${item.id}" accept="image/*" style="display:none;" onchange="reattachImage('${item.id}', event)">
+          <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="document.getElementById('reattach-${item.id}').click()">🔄 Re-attach Image (fixes old uploads)</button>
+        </div>
+      ` : '';
+
+      return `
+      <div class="queue-item" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;gap:12px;align-items:center;">
+          <div class="queue-thumb">${item.finished_image ? `<img src="${item.finished_image}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;">` : '🖼'}</div>
+          <div class="queue-info">
+            <div class="queue-title">${(item.caption || '').split('\\n')[0].substring(0, 40)}</div>
+            <div class="queue-meta">${item.pillar} · ${item.format}</div>
+          </div>
+          <div class="queue-status ${statusColors[item.status] || 'status-pending'}">${statusLabels[item.status] || item.status}</div>
+        </div>
+        ${scheduleRow}
+      </div>
+    `}).join('');
+  } catch (err) {
+    list.innerHTML = `<div style="font-size:10px;color:var(--red);text-align:center;padding:24px 0;">⚠ ${err.message}</div>`;
+  }
+}
+
+async function setItemSchedule(id) {
+  const input = document.getElementById(`sched-${id}`);
+  if (!input.value) return;
+  const isoTime = new Date(input.value).toISOString();
+
+  try {
+    const res = await fetch(`${API_BASE}/content/${id}/schedule`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scheduled_for: isoTime })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Failed to schedule');
+    loadLibrary();
+  } catch (err) {
+    alert('Failed to set schedule: ' + err.message);
+  }
+}
+
+async function clearItemSchedule(id) {
+  try {
+    const res = await fetch(`${API_BASE}/content/${id}/schedule`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scheduled_for: null })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Failed to clear schedule');
+    loadLibrary();
+  } catch (err) {
+    alert('Failed to clear schedule: ' + err.message);
+  }
+}
+
+function reattachImage(id, event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const res = await fetch(`${API_BASE}/content/${id}/attach-image`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: e.target.result })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to re-attach image');
+      alert('Image re-attached successfully — now using the normalized format/aspect ratio.');
+      loadLibrary();
+    } catch (err) {
+      alert('Failed to re-attach: ' + err.message);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+// Load library automatically when navigating to that page
+const originalShowPage = showPage;
+showPage = function(id, el, isMobile) {
+  originalShowPage(id, el, isMobile);
+  if (id === 'library') loadLibrary();
+};
+
+</script>
+</body>
+
+</html>
